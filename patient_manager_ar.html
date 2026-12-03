@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1266a5">
+<title>نظام إدارة المرضى</title>
+<style>
+:root{--blue:#1266a5;--navy:#123b5d;--pale:#eaf4fb;--bg:#f3f7fb;--line:#d9e4ee;--text:#183247;--muted:#63798b;--green:#16834a;--red:#c43d42;--orange:#bd7100;--info:#1769aa}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Tahoma,Arial,sans-serif}
+header{background:linear-gradient(120deg,#0f568e,#2184c4);color:#fff;padding:20px max(16px,calc((100% - 1200px)/2));box-shadow:0 3px 14px #16496c22}
+header h1{margin:0 0 6px;font-size:23px}header p{margin:0;opacity:.9;font-size:13px}
+main{max-width:1200px;margin:20px auto;padding:0 14px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.tab{border:1px solid var(--line);background:#fff;color:var(--navy);border-radius:10px;padding:11px 17px;font-weight:bold;cursor:pointer}
+.tab.active{background:var(--blue);color:#fff;border-color:var(--blue)}
+.panel{background:#fff;border:1px solid var(--line);border-radius:15px;padding:18px;margin-bottom:16px;box-shadow:0 3px 12px #1b52740a}
+h2{font-size:18px;margin:0 0 15px;color:var(--navy)}
+h3{font-size:15px;color:var(--navy);margin:14px 0 10px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.field{display:flex;flex-direction:column;gap:6px}.field label{font-size:13px;color:var(--muted);font-weight:bold}
+input,select,textarea{width:100%;border:1px solid #cbd9e5;border-radius:9px;padding:10px 11px;font:inherit;font-size:14px;background:#fff;color:var(--text);min-width:0}
+input:focus,select:focus,textarea:focus{outline:2px solid #8fc8ee;border-color:var(--blue)}
+input[readonly]{background:#f0f5f8;color:#38566d}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px}
+button{font:inherit}
+.btn{border:0;border-radius:9px;padding:10px 15px;background:var(--blue);color:white;font-weight:bold;cursor:pointer}
+.btn.secondary{background:#eaf1f6;color:#254b66}.btn.danger{background:#b9363b}.btn.green{background:#16834a}.btn:disabled{opacity:.5;cursor:not-allowed}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:15px}
+.stat{background:#f2f8fc;border:1px solid var(--line);border-radius:12px;padding:13px}
+.stat span{display:block;color:var(--muted);font-size:12px;margin-bottom:7px}.stat strong{font-size:24px;color:var(--navy)}
+.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:10px}
+table{width:100%;border-collapse:collapse;min-width:700px;font-size:13px}
+th,td{padding:10px 9px;text-align:center;border-bottom:1px solid #e5edf3;white-space:nowrap}
+th{background:#edf5fa;color:#244e6c;position:sticky;top:0}
+tr:last-child td{border-bottom:0}td.name{text-align:right;font-weight:bold}
+.pill{display:inline-block;border-radius:30px;padding:5px 10px;font-weight:bold;font-size:12px}
+.cont{background:#dff4e7;color:#146b3c}.transplant{background:#dceefa;color:#145a91}.dead{background:#fde3e4;color:#a72e34}.transfer{background:#fff0d8;color:#925600}
+.healthy{background:#dff4e7;color:#146b3c}.sick{background:#fde3e4;color:#a72e34}.recovered{background:#dceefa;color:#145a91}
+.rowbtn{border:0;border-radius:7px;padding:6px 9px;cursor:pointer;margin:2px}.edit{background:#e4f1fa;color:#145b8d}.del{background:#fde7e7;color:#a72e34}
+.small{font-size:12px;color:var(--muted);line-height:1.7}
+.empty{text-align:center;color:var(--muted);padding:24px}
+.filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.notice{background:#fff8e8;border:1px solid #f0d9a9;color:#76551a;border-radius:10px;padding:11px;font-size:12px;line-height:1.7;margin-top:12px}
+.hidden{display:none!important}
+footer{max-width:1200px;margin:0 auto;padding:0 14px 24px;color:var(--muted);font-size:12px}
+@media(max-width:750px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.filters{grid-template-columns:repeat(2,minmax(0,1fr))}header h1{font-size:20px}}
+@media(max-width:430px){.grid,.filters{grid-template-columns:1fr}.panel{padding:13px}.tab{flex:1;padding:10px 8px;font-size:13px}}
+@media print{header,.tabs,.no-print,.actions,.rowbtn,footer{display:none!important}body{background:#fff}main{max-width:none;margin:0;padding:0}.panel{border:0;box-shadow:none;padding:4px}.table-wrap{overflow:visible}table{min-width:0;font-size:10px}th,td{padding:5px;white-space:normal}.stats{grid-template-columns:repeat(4,1fr)}}
+</style>
+</head>
+<body>
+<header><h1>نظام إدارة بيانات المرضى</h1><p>سجل موحد للمرضى وإحصائيات مترابطة — يعمل محلياً دون إنترنت</p></header>
+<main>
+<nav class="tabs no-print">
+<button class="tab active" data-tab="patients">بيانات المرضى</button>
+<button class="tab" data-tab="stats">الإحصائيات</button>
+<button class="tab" data-tab="backup">النسخ الاحتياطي</button>
+</nav>
+
+<section id="patients" class="view">
+<div class="panel">
+<h2 id="formTitle">إضافة مريض جديد</h2>
+<form id="patientForm">
+<div class="grid">
+<div class="field"><label for="name">اسم المريض الثلاثي *</label><input id="name" required maxlength="120" placeholder="اسم المريض"></div>
+<div class="field"><label for="mother">اسم الأم</label><input id="mother" maxlength="120" placeholder="اسم الأم"></div>
+<div class="field"><label for="birth">سنة التولد *</label><input id="birth" type="number" min="1900" max="2100" required placeholder="مثال: 1980"></div>
+<div class="field"><label for="age">العمر المحسوب</label><input id="age" readonly placeholder="يظهر تلقائياً"></div>
+<div class="field"><label for="ageGroup">الفئة العمرية</label><input id="ageGroup" readonly placeholder="تظهر تلقائياً"></div>
+<div class="field"><label for="sex">الجنس *</label><select id="sex" required><option value="ذكر">ذكر</option><option value="أنثى">أنثى</option></select></div>
+<div class="field"><label for="blood">فصيلة الدم</label><select id="blood"><option>غير محدد</option><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>AB+</option><option>AB-</option><option>O+</option><option>O-</option></select></div>
+<div class="field"><label for="address">العنوان</label><input id="address" maxlength="200" placeholder="عنوان السكن"></div>
+<div class="field"><label for="phone">رقم الهاتف</label><input id="phone" type="tel" maxlength="30" placeholder="رقم الهاتف"></div>
+<div class="field"><label for="bloodCondition">حالة أمراض الدم</label><select id="bloodCondition"><option>سليم</option><option>مصاب</option><option>متشافي</option></select></div>
+<div class="field"><label for="status">حالة المريض</label><select id="status"><option>مستمر</option><option>زرع</option><option>متوفي</option><option>نقل إلى مركز آخر</option></select></div>
+<div class="field"><label for="extra">ملاحظات إضافية</label><input id="extra" maxlength="300" placeholder="ملاحظات اختيارية"></div>
+</div>
+<div class="actions">
+<button class="btn" type="submit" id="saveBtn">حفظ المريض</button>
+<button class="btn secondary" type="button" id="clearBtn">تفريغ الحقول</button>
+</div>
+<p class="small">العمر يحسب بطرح سنة التولد من السنة الحالية، لذلك هو تقريبي ما لم يُدخل تاريخ الميلاد الكامل.</p>
+</form>
+</div>
+<div class="panel">
+<h2>سجل المرضى</h2>
+<div class="field" style="max-width:420px;margin-bottom:12px"><label for="search">البحث بالاسم أو الهاتف أو الحالة</label><input id="search" placeholder="اكتب للبحث..."></div>
+<div class="stats" id="patientStats"></div>
+<div class="table-wrap"><table><thead><tr><th>#</th><th>اسم المريض</th><th>العمر</th><th>الفئة العمرية</th><th>الجنس</th><th>فصيلة الدم</th><th>أمراض الدم</th><th>حالة المريض</th><th class="no-print">الإجراءات</th></tr></thead><tbody id="patientRows"></tbody></table></div>
+<div class="actions no-print">
+<button class="btn secondary" id="exportPatients">تصدير سجل المرضى CSV</button>
+<button class="btn secondary" id="printPatients">طباعة السجل</button>
+</div>
+</div>
+</section>
+
+<section id="stats" class="view hidden">
+<div class="panel">
+<h2>لوحة الإحصائيات المترابطة</h2>
+<p class="small">كل الجداول أدناه تُحسب مباشرة من سجلات المرضى. عند إضافة أو تعديل أو حذف مريض تتحدث جميع الإحصائيات تلقائياً. يمكنك تطبيق أكثر من فلتر في الوقت نفسه.</p>
+<div class="stats" id="overallStats"></div>
+<div class="filters no-print">
+<div class="field"><label for="filterSex">الجنس</label><select id="filterSex"><option value="">الكل</option><option>ذكر</option><option>أنثى</option></select></div>
+<div class="field"><label for="filterAge">الفئة العمرية</label><select id="filterAge"><option value="">كل الفئات</option><option>0–10 سنوات</option><option>11–20 سنة</option><option>21–30 سنة</option><option>31–40 سنة</option><option>41–50 سنة</option><option>51–60 سنة</option><option>أكثر من 60 سنة</option></select></div>
+<div class="field"><label for="filterStatus">حالة المريض</label><select id="filterStatus"><option value="">كل الحالات</option><option>مستمر</option><option>زرع</option><option>متوفي</option><option>نقل إلى مركز آخر</option></select></div>
+<div class="field"><label for="filterBlood">فصيلة الدم</label><select id="filterBlood"><option value="">كل الفصائل</option><option>غير محدد</option><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>AB+</option><option>AB-</option><option>O+</option><option>O-</option></select></div>
+<div class="field"><label for="filterCondition">أمراض الدم</label><select id="filterCondition"><option value="">الكل</option><option>سليم</option><option>مصاب</option><option>متشافي</option></select></div>
+</div>
+<div class="actions no-print"><button class="btn secondary" id="resetFilters">إلغاء الفلاتر</button><button class="btn secondary" id="exportStats">تصدير الإحصائيات CSV</button><button class="btn secondary" id="printStats">طباعة الإحصائيات</button></div>
+<h3>الإحصائية حسب الفئة العمرية والجنس وحالة المريض</h3>
+<div class="table-wrap"><table id="ageTable"><thead></thead><tbody></tbody></table></div>
+<h3>الإحصائية حسب حالة أمراض الدم والجنس</h3>
+<div class="table-wrap"><table id="conditionTable"><thead></thead><tbody></tbody></table></div>
+<h3>الإحصائية حسب فصيلة الدم والجنس</h3>
+<div class="table-wrap"><table id="bloodTable"><thead></thead><tbody></tbody></table></div>
+<h3>ملخص الحالات حسب الجنس</h3>
+<div class="table-wrap"><table id="sexTable"><thead></thead><tbody></tbody></table></div>
+</div>
+</section>
+
+<section id="backup" class="view hidden">
+<div class="panel">
+<h2>النسخ الاحتياطي واستعادة البيانات</h2>
+<p class="small">احفظ نسخة احتياطية من بياناتك في ملف JSON، ويمكنك استعادتها لاحقاً على هذا الجهاز أو جهاز آخر. احتفظ بالملف في مكان آمن.</p>
+<div class="actions">
+<button class="btn green" id="backupBtn">تنزيل نسخة احتياطية</button>
+<label class="btn secondary" for="restoreFile" style="cursor:pointer">استعادة نسخة احتياطية</label>
+<input id="restoreFile" type="file" accept=".json,application/json" class="hidden">
+<button class="btn secondary" id="exportAll">تصدير جميع البيانات CSV</button>
+</div>
+<div class="notice">تنبيه الخصوصية: البيانات محفوظة محلياً داخل المتصفح على هذا الجهاز، وليست مشفرة أو متزامنة مع المستشفى أو الأجهزة الأخرى. لا تستخدم جهازاً عاماً، واحرص على نسخ احتياطي آمن، والتزم بسياسة خصوصية وسرية بيانات المرضى في مؤسستك.</div>
+</div>
+</section>
+</main>
+<footer>نظام محلي تجريبي لإدارة السجلات. لا يُعد بديلاً عن نظام المستشفى الرسمي أو النسخ الاحتياطي المؤسسي.</footer>
+
+<script>
+const KEY='patient_manager_ar_v1';
+let patients=[], editingId=null;
+const $=id=>document.getElementById(id);
+const ageBands=['0–10 سنوات','11–20 سنة','21–30 سنة','31–40 سنة','41–50 سنة','51–60 سنة','أكثر من 60 سنة'];
+const statuses=['مستمر','زرع','متوفي','نقل إلى مركز آخر'];
+const conditions=['سليم','مصاب','متشافي'];
+const bloods=['غير محدد','A+','A-','B+','B-','AB+','AB-','O+','O-'];
+const yearNow=()=>new Date().getFullYear();
+function calcAge(y){const n=Number(y);if(!Number.isInteger(n)||n<1900||n>yearNow())return null;return yearNow()-n}
+function band(a){if(a===null)return '';if(a<=10)return ageBands[0];if(a<=20)return ageBands[1];if(a<=30)return ageBands[2];if(a<=40)return ageBands[3];if(a<=50)return ageBands[4];if(a<=60)return ageBands[5];return ageBands[6]}
+function load(){try{const x=JSON.parse(localStorage.getItem(KEY)||'[]');patients=Array.isArray(x)?x:[]}catch(e){patients=[]}}
+function persist(){localStorage.setItem(KEY,JSON.stringify(patients));renderAll()}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function pillStatus(s){let c={'مستمر':'cont','زرع':'transplant','متوفي':'dead','نقل إلى مركز آخر':'transfer'}[s]||'';return `<span class="pill ${c}">${esc(s)}</span>`}
+function pillCondition(s){let c={'سليم':'healthy','مصاب':'sick','متشافي':'recovered'}[s]||'';return `<span class="pill ${c}">${esc(s)}</span>`}
+function updateAge(){const a=calcAge($('birth').value);$('age').value=a===null?'':a+' سنة';$('ageGroup').value=band(a)}
+$('birth').addEventListener('input',updateAge);
+function clearForm(){editingId=null;$('patientForm').reset();$('age').value='';$('ageGroup').value='';$('formTitle').textContent='إضافة مريض جديد';$('saveBtn').textContent='حفظ المريض'}
+$('clearBtn').onclick=clearForm;
+$('patientForm').addEventListener('submit',e=>{
+ e.preventDefault();const a=calcAge($('birth').value);if(!$('name').value.trim()||a===null){alert('يرجى إدخال اسم المريض وسنة تولد صحيحة.');return}
+ const p={id:editingId||((crypto.randomUUID&&crypto.randomUUID())||String(Date.now()+Math.random())),name:$('name').value.trim(),mother:$('mother').value.trim(),birth:Number($('birth').value),age:a,ageGroup:band(a),sex:$('sex').value,blood:$('blood').value,address:$('address').value.trim(),phone:$('phone').value.trim(),bloodCondition:$('bloodCondition').value,status:$('status').value,extra:$('extra').value.trim()};
+ if(editingId){patients=patients.map(x=>x.id===editingId?p:x)}else patients.push(p);
+ clearForm();persist();alert('تم حفظ بيانات المريض وتحديث الإحصائيات.');
+});
+function editPatient(id){const p=patients.find(x=>x.id===id);if(!p)return;editingId=id;
+ for(const k of ['name','mother','birth','sex','blood','address','phone','bloodCondition','status','extra'])$(k).value=p[k]??'';
+ updateAge();$('formTitle').textContent='تعديل بيانات المريض';$('saveBtn').textContent='حفظ التعديلات';window.scrollTo({top:0,behavior:'smooth'});
+}
+function deletePatient(id){const p=patients.find(x=>x.id===id);if(p&&confirm('هل تريد حذف سجل '+p.name+'؟ لا يمكن التراجع عن الحذف.')){patients=patients.filter(x=>x.id!==id);if(editingId===id)clearForm();persist()}}
+function filteredPatients(){const q=$('search').value.trim().toLowerCase();return patients.filter(p=>[p.name,p.phone,p.status,p.blood,p.sex].join(' ').toLowerCase().includes(q))}
+function statCard(label,n){return `<div class="stat"><span>${label}</span><strong>${n}</strong></div>`}
+function renderPatients(){
+ const list=filteredPatients();$('patientRows').innerHTML=list.length?list.map((p,i)=>`<tr><td>${i+1}</td><td class="name">${esc(p.name)}</td><td>${p.age}</td><td>${esc(p.ageGroup)}</td><td>${esc(p.sex)}</td><td>${esc(p.blood)}</td><td>${pillCondition(p.bloodCondition)}</td><td>${pillStatus(p.status)}</td><td class="no-print"><button class="rowbtn edit" onclick="editPatient('${p.id}')">تعديل</button><button class="rowbtn del" onclick="deletePatient('${p.id}')">حذف</button></td></tr>`).join(''):`<tr><td colspan="9" class="empty">لا توجد سجلات مطابقة</td></tr>`;
+ $('patientStats').innerHTML=statCard('إجمالي المرضى',patients.length)+statCard('الذكور',patients.filter(p=>p.sex==='ذكر').length)+statCard('الإناث',patients.filter(p=>p.sex==='أنثى').length)+statCard('المستمرون',patients.filter(p=>p.status==='مستمر').length);
+}
+$('search').addEventListener('input',renderPatients);
+function getFiltered(){return patients.filter(p=>(!$('filterSex').value||p.sex===$('filterSex').value)&&(!$('filterAge').value||p.ageGroup===$('filterAge').value)&&(!$('filterStatus').value||p.status===$('filterStatus').value)&&(!$('filterBlood').value||p.blood===$('filterBlood').value)&&(!$('filterCondition').value||p.bloodCondition===$('filterCondition').value))}
+function count(arr,fn){return arr.filter(fn).length}
+function makeCrossTable(id,groups,groupFn,cols,emptyLabel){
+ const rows=[];
+ groups.forEach(g=>['ذكر','أنثى'].forEach(sex=>{
+  const subset=currentStats.filter(p=>groupFn(p)===g&&p.sex===sex);
+  const vals=cols.map(c=>count(subset,p=>p.status===c));
+  rows.push(`<tr><td>${esc(g)}</td><td>${sex}</td>${vals.map(v=>`<td>${v}</td>`).join('')}<td><b>${subset.length}</b></td></tr>`);
+ }));
+ const t=$(id);t.querySelector('thead').innerHTML=`<tr><th>${emptyLabel}</th><th>الجنس</th>${cols.map(c=>`<th>${esc(c)}</th>`).join('')}<th>المجموع</th></tr>`;
+ t.querySelector('tbody').innerHTML=rows.length?rows.join(''):`<tr><td colspan="${cols.length+3}" class="empty">لا توجد بيانات</td></tr>`;
+}
+let currentStats=[];
+function simpleTable(id,groups,field,label){
+ const t=$(id);t.querySelector('thead').innerHTML=`<tr><th>${label}</th><th>الجنس</th><th>عدد المرضى</th><th>النسبة من النتائج المفلترة</th></tr>`;
+ const total=currentStats.length;
+ const rows=[];groups.forEach(g=>['ذكر','أنثى'].forEach(s=>{let n=count(currentStats,p=>p[field]===g&&p.sex===s);rows.push(`<tr><td>${esc(g)}</td><td>${s}</td><td>${n}</td><td>${total?((n/total)*100).toFixed(1):'0.0'}%</td></tr>`)}));
+ t.querySelector('tbody').innerHTML=rows.join('');
+}
+function renderStats(){
+ currentStats=getFiltered();const a=currentStats;
+ $('overallStats').innerHTML=statCard('إجمالي النتائج',a.length)+statCard('الذكور',count(a,p=>p.sex==='ذكر'))+statCard('الإناث',count(a,p=>p.sex==='أنثى'))+statCard('الحالات المستمرة',count(a,p=>p.status==='مستمر'));
+ makeCrossTable('ageTable',ageBands,p=>p.ageGroup,statuses,'الفئة العمرية');
+ simpleTable('conditionTable',conditions,'bloodCondition','حالة أمراض الدم');
+ simpleTable('bloodTable',bloods,'blood','فصيلة الدم');
+ const t=$('sexTable');t.querySelector('thead').innerHTML='<tr><th>الجنس</th><th>مستمر</th><th>زرع</th><th>متوفي</th><th>نقل إلى مركز آخر</th><th>المجموع</th></tr>';
+ t.querySelector('tbody').innerHTML=['ذكر','أنثى'].map(s=>{let z=a.filter(p=>p.sex===s);return `<tr><td>${s}</td>${statuses.map(st=>`<td>${count(z,p=>p.status===st)}</td>`).join('')}<td><b>${z.length}</b></td></tr>`}).join('');
+}
+function renderAll(){renderPatients();renderStats()}
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.view').forEach(x=>x.classList.toggle('hidden',x.id!==b.dataset.tab));if(b.dataset.tab==='stats')renderStats()}));
+['filterSex','filterAge','filterStatus','filterBlood','filterCondition'].forEach(id=>$(id).addEventListener('change',renderStats));
+$('resetFilters').onclick=()=>{['filterSex','filterAge','filterStatus','filterBlood','filterCondition'].forEach(id=>$(id).value='');renderStats()};
+function csvDownload(filename,rows){const csv='\ufeff'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;a.click();URL.revokeObjectURL(a.href)}
+function exportPatients(){const fields=['الاسم','اسم الأم','سنة التولد','العمر','الفئة العمرية','الجنس','فصيلة الدم','العنوان','الهاتف','أمراض الدم','حالة المريض','ملاحظات'];csvDownload('سجل_المرضى.csv',[fields,...patients.map(p=>[p.name,p.mother,p.birth,p.age,p.ageGroup,p.sex,p.blood,p.address,p.phone,p.bloodCondition,p.status,p.extra])])}
+$('exportPatients').onclick=exportPatients;$('exportAll').onclick=exportPatients;
+$('printPatients').onclick=()=>window.print();$('printStats').onclick=()=>window.print();
+$('exportStats').onclick=()=>{
+ const a=getFiltered(),rows=[['الفئة العمرية','الجنس',...statuses,'المجموع']];
+ ageBands.forEach(g=>['ذكر','أنثى'].forEach(s=>{let z=a.filter(p=>p.ageGroup===g&&p.sex===s);rows.push([g,s,...statuses.map(st=>count(z,p=>p.status===st)),z.length])}));
+ rows.push([],['حالة أمراض الدم','الجنس','العدد']);conditions.forEach(g=>['ذكر','أنثى'].forEach(s=>rows.push([g,s,count(a,p=>p.bloodCondition===g&&p.sex===s)])));
+ rows.push([],['فصيلة الدم','الجنس','العدد']);bloods.forEach(g=>['ذكر','أنثى'].forEach(s=>rows.push([g,s,count(a,p=>p.blood===g&&p.sex===s)])));
+ csvDownload('الإحصائيات_المترابطة.csv',rows)
+};
+$('backupBtn').onclick=()=>{const blob=new Blob([JSON.stringify({version:1,createdAt:new Date().toISOString(),patients},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='نسخة_احتياطية_المرضى.json';a.click();URL.revokeObjectURL(a.href)};
+$('restoreFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const data=JSON.parse(await f.text());const arr=Array.isArray(data)?data:data.patients;if(!Array.isArray(arr))throw Error();if(confirm('استعادة النسخة ستستبدل السجلات الحالية. هل تريد المتابعة؟')){patients=arr.map(p=>({...p,id:p.id||String(Date.now()+Math.random())}));persist();alert('تمت استعادة البيانات.')}}catch(err){alert('الملف غير صالح أو لا يحتوي على بيانات مرضى معروفة.')}e.target.value=''};
+load();renderAll();
+</script>
+</body>
+</html>
